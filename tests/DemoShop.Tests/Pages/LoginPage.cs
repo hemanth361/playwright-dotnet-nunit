@@ -22,8 +22,13 @@ public class LoginPage(IPage page)
 
     public async Task<ShopPage> LoginAsStandardUserAsync()
     {
-        await LoginAsAsync("standard_user", "secret_pass");
-        await page.WaitForURLAsync("**/shop.html");
+        await Username.FillAsync("standard_user");
+        await Password.FillAsync("secret_pass");
+        // Wait on the login API, then poll the URL: steadier on WebKit than waiting for a load event.
+        var res = await page.RunAndWaitForResponseAsync(() => SignIn.ClickAsync(),
+            r => r.Url.EndsWith("/api/login"));
+        Assert.That(res.Status, Is.EqualTo(200), "login API failed");
+        await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex(@"/shop\.html$"));
         return new ShopPage(page);
     }
 }
