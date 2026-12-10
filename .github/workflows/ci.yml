@@ -1,0 +1,53 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-24.04  # Playwright 1.49 browser deps target 24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - run: dotnet build DemoShop.sln -c Release
+      - name: Install ${{ matrix.browser }}
+        run: pwsh tests/DemoShop.Tests/bin/Release/net8.0/playwright.ps1 install --with-deps ${{ matrix.browser }}
+      - name: Run UI + API tests
+        run: >
+          dotnet test DemoShop.sln -c Release --no-build
+          --logger "trx;LogFileName=results.trx"
+          --logger "console;verbosity=normal"
+          --results-directory TestResults
+      - name: Test summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+          for p in glob.glob("TestResults/**/*.trx", recursive=True):
+              c = ET.parse(p).getroot().find(".//t:Counters", ns)
+              print(f"### ${{ matrix.browser }}: {c.get('passed')}/{c.get('total')} passed, {c.get('failed')} failed")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.browser }}
+          path: |
+            TestResults/
+            tests/DemoShop.Tests/bin/Release/net8.0/traces/
+          if-no-files-found: ignore
