@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace DemoShop.Tests.Support;
+namespace DemoShop.Tests;
+
+// Root namespace on purpose: an NUnit SetUpFixture only covers tests in its own namespace and below.
 
 /// <summary>Starts the real app on Kestrel (random port) once for the whole test run.</summary>
 [SetUpFixture]

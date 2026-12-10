@@ -13,7 +13,7 @@ public class CartApiTests
     public async Task Login() => _api = new ApiClient(await ApiClient.LoginAsync());
 
     [TearDown]
-    public void Dispose() => _api.Dispose();
+    public void Dispose() => _api?.Dispose();
 
     [Test]
     public async Task CartRequiresValidToken()
